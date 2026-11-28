@@ -33,6 +33,10 @@ type CookListMealResponse = {
 
 type ReadAllMealsRequest = {
     userId: User["userId"];
+    filter?: {
+        courses?: ReadonlyArray<CookListMealCourse>;
+        search?: string;
+    };
 };
 
 type ReadAllMealsResponse = {

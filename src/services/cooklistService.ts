@@ -14,6 +14,8 @@ import {
 export interface CooklistService {
     getMeals: (
         userId: string,
+        courses?: ReadonlyArray<components["schemas"]["Course"]>,
+        search?: string,
     ) => Promise<ReadonlyArray<components["schemas"]["CookListMeal"]>>;
     createMeals: (
         userId: string,
@@ -37,9 +39,10 @@ export const createCooklistService: CreateService<
     { cooklistRepository, attachmentRepository, recipeRepository },
     { populateAttachmentUri },
 ) => ({
-    getMeals: async (userId) => {
+    getMeals: async (userId, courses, search) => {
         const { meals } = await cooklistRepository.readAllMeals(database, {
             userId,
+            filter: { courses, search },
         });
         return meals.map((meal) => populateAttachmentUri(meal, "heroImage"));
     },

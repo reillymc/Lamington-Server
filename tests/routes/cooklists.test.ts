@@ -870,6 +870,191 @@ describe("Get cook list meals", () => {
         expect(cookListMealData.length).toEqual(0);
     });
 
+    it("should filter cook list meals by course", async () => {
+        const [token, user] = await PrepareAuthenticatedUser(database);
+        const [otherUserToken, otherUser] =
+            await PrepareAuthenticatedUser(database);
+
+        const { meals } = await KnexCookListRepository.createMeals(database, {
+            userId: user.userId,
+            meals: [
+                { description: uuid(), course: "dinner" },
+                { description: uuid(), course: "lunch" },
+            ],
+        });
+
+        const dinner = meals.find(({ course }) => course === "dinner")!;
+        const lunch = meals.find(({ course }) => course === "lunch")!;
+
+        await KnexCookListRepository.createMeals(database, {
+            userId: otherUser.userId,
+            meals: [{ description: uuid(), course: "dinner" }],
+        });
+
+        const res = await request(app)
+            .get("/v1/cooklist/meals")
+            .query({ course: "dinner" })
+            .set(token);
+
+        expect(res.statusCode).toEqual(200);
+
+        const cookListMealData =
+            res.body as components["schemas"]["CookListMeal"][];
+
+        expect(cookListMealData).toHaveLength(1);
+        expect(cookListMealData[0]!.mealId).toEqual(dinner!.mealId);
+        expect(cookListMealData[0]!.mealId).not.toEqual(lunch!.mealId);
+
+        const otherUserRes = await request(app)
+            .get("/v1/cooklist/meals")
+            .query({ course: "dinner" })
+            .set(otherUserToken);
+
+        expect(otherUserRes.body).toHaveLength(1);
+        expect(otherUserRes.body[0].mealId).not.toEqual(dinner!.mealId);
+    });
+
+    it("should filter cook list meals by multiple courses", async () => {
+        const [token, user] = await PrepareAuthenticatedUser(database);
+
+        const { meals } = await KnexCookListRepository.createMeals(database, {
+            userId: user.userId,
+            meals: [
+                { description: uuid(), course: "breakfast" },
+                { description: uuid(), course: "lunch" },
+                { description: uuid(), course: "dinner" },
+            ],
+        });
+
+        const res = await request(app)
+            .get("/v1/cooklist/meals")
+            .query({ course: ["breakfast", "dinner"] })
+            .set(token);
+
+        expect(res.statusCode).toEqual(200);
+
+        const cookListMealData =
+            res.body as components["schemas"]["CookListMeal"][];
+
+        const expectedMealIds = meals
+            .filter(({ course }) => ["breakfast", "dinner"].includes(course))
+            .map(({ mealId }) => mealId);
+
+        expect(cookListMealData.map(({ mealId }) => mealId).sort()).toEqual(
+            expectedMealIds.sort(),
+        );
+    });
+
+    it("should search cook list meals by description, source and recipe name", async () => {
+        const [token, user] = await PrepareAuthenticatedUser(database);
+        const descriptionTerm = uuid();
+        const sourceTerm = uuid();
+        const recipeTerm = uuid();
+
+        const {
+            recipes: [recipe],
+        } = await KnexRecipeRepository.create(database, {
+            userId: user.userId,
+            recipes: [{ name: `recipe-${recipeTerm}` }],
+        });
+
+        const searchTargets: ReadonlyArray<{
+            term: string;
+            meal: components["schemas"]["CookListMealCreate"];
+        }> = [
+            {
+                term: descriptionTerm,
+                meal: {
+                    description: `description-${descriptionTerm}`,
+                    course: "dinner",
+                },
+            },
+            {
+                term: sourceTerm,
+                meal: { source: `source-${sourceTerm}`, course: "lunch" },
+            },
+            {
+                term: recipeTerm,
+                meal: { course: "dessert", recipeId: recipe!.recipeId },
+            },
+        ];
+
+        for (const { term, meal } of searchTargets) {
+            const {
+                meals: [createdMeal],
+            } = await KnexCookListRepository.createMeals(database, {
+                userId: user.userId,
+                meals: [meal],
+            });
+
+            const res = await request(app)
+                .get("/v1/cooklist/meals")
+                .query({ search: term.toUpperCase() })
+                .set(token);
+
+            expect(res.statusCode).toEqual(200);
+
+            const cookListMealData =
+                res.body as components["schemas"]["CookListMeal"][];
+
+            expect(cookListMealData).toHaveLength(1);
+            expect(cookListMealData[0]!.mealId).toEqual(createdMeal!.mealId);
+        }
+    });
+
+    it("should combine course and search filters", async () => {
+        const [token, user] = await PrepareAuthenticatedUser(database);
+        const searchTerm = uuid();
+
+        const { meals } = await KnexCookListRepository.createMeals(database, {
+            userId: user.userId,
+            meals: [
+                {
+                    description: `dinner-${searchTerm}`,
+                    course: "dinner",
+                },
+                {
+                    description: `lunch-${searchTerm}`,
+                    course: "lunch",
+                },
+            ],
+        });
+
+        const dinner = meals.find(({ course }) => course === "dinner")!;
+
+        const res = await request(app)
+            .get("/v1/cooklist/meals")
+            .query({ course: "dinner", search: searchTerm })
+            .set(token);
+
+        expect(res.statusCode).toEqual(200);
+
+        const cookListMealData =
+            res.body as components["schemas"]["CookListMeal"][];
+
+        expect(cookListMealData).toHaveLength(1);
+        expect(cookListMealData[0]!.mealId).toEqual(dinner!.mealId);
+    });
+
+    it("should reject an invalid course filter", async () => {
+        const [token] = await PrepareAuthenticatedUser(database);
+
+        const res = await request(app)
+            .get("/v1/cooklist/meals")
+            .query({ course: "invalid_course" })
+            .set(token);
+
+        expect(res.statusCode).toEqual(400);
+        expect(res.body.fieldErrors).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    location: "query",
+                    code: "invalidOption",
+                }),
+            ]),
+        );
+    });
+
     it("should not return planner meals", async () => {
         const [token, user] = await PrepareAuthenticatedUser(database);
 

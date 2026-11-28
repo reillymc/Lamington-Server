@@ -14,8 +14,12 @@ export const createCooklistRouter: CreateRouter<"cooklistService"> = ({
             paths["/cooklist/meals"]["get"]["responses"]["200"]["content"]["application/json"],
             paths["/cooklist/meals"]["get"]["requestBody"],
             paths["/cooklist/meals"]["get"]["parameters"]["query"]
-        >("/cooklist/meals", async ({ session }, res) => {
-            const data = await cooklistService.getMeals(session.userId);
+        >("/cooklist/meals", async ({ query, session }, res) => {
+            const data = await cooklistService.getMeals(
+                session.userId,
+                query?.course,
+                query?.search,
+            );
             return res.status(200).json(data);
         })
         .post<

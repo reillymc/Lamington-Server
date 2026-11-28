@@ -919,6 +919,20 @@ paths:
         - CookList
       summary: Get cook list meals
       operationId: getCookList
+      parameters:
+        - name: course
+          in: query
+          description: Filter meals by course
+          schema:
+            type: array
+            maxItems: 8
+            items:
+              $ref: "#/components/schemas/Course"
+        - name: search
+          in: query
+          allowReserved: true
+          schema:
+            type: string
       responses:
         200:
           description: Successful response
@@ -928,6 +942,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/CookListMeal"
+        400:
+          $ref: "#/components/responses/BadRequest"
         401:
           $ref: "#/components/responses/Unauthorized"
         429:
