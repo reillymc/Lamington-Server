@@ -3,13 +3,13 @@ import type { Request } from "express";
 import * as OpenApiValidator from "express-openapi-validator";
 import jwt from "jsonwebtoken";
 import multer, { type FileFilterCallback } from "multer";
-import { openApiSpec } from "../openApiSpec.ts";
 import {
     PayloadTooLargeError,
     UnauthorizedError,
     UnsupportedMediaTypeError,
 } from "../utils/errors.ts";
 import { ValidationError } from "../utils/fieldErrors.ts";
+import { openApiSpec } from "../utils/openApiSpec.ts";
 import { verifyAccessToken } from "../utils/token.ts";
 import type { CreateMiddleware, Middleware } from "./middleware.ts";
 

@@ -2,7 +2,7 @@ import express, { type RequestHandler } from "express";
 import swaggerUI from "swagger-ui-express";
 
 import packageJson from "../../package.json" with { type: "json" };
-import { openApiSpec } from "../openApiSpec.ts";
+import { openApiSpec } from "../utils/openApiSpec.ts";
 import type { CreateRouter } from "./route.ts";
 
 export type DocsRouterConfig = {
