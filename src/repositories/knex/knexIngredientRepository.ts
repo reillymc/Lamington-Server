@@ -3,6 +3,7 @@ import type {
     Ingredient,
     IngredientRepository,
 } from "../ingredientRepository.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import { withContentAuthor } from "./common/queryBuilders/withContentAuthor.ts";
 import { createContentRows } from "./common/repositoryMethods/content.ts";
@@ -50,7 +51,9 @@ const selectIngredients = (db: KnexDatabase) =>
         )
         .modify(withContentAuthor);
 
-export const KnexIngredientRepository: IngredientRepository<KnexDatabase> = {
+export const KnexIngredientRepository = createKnexRepository<
+    IngredientRepository<KnexDatabase>
+>({
     readAll: async (db, { userId, filter }) => {
         const result: IngredientRow[] = await selectIngredients(db)
             .where((builder) => {
@@ -128,4 +131,4 @@ export const KnexIngredientRepository: IngredientRepository<KnexDatabase> = {
             })),
         };
     },
-};
+});

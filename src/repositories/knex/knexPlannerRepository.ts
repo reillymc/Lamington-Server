@@ -7,6 +7,7 @@ import type {
     PlannerRepository,
     PlannerUserStatus,
 } from "../plannerRepository.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { buildUpdateRecord } from "./common/dataFormatting/buildUpdateRecord.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import { withContentAuthor } from "./common/queryBuilders/withContentAuthor.ts";
@@ -149,7 +150,9 @@ const read: PlannerRepository<KnexDatabase>["read"] = async (
     };
 };
 
-export const KnexPlannerRepository: PlannerRepository<KnexDatabase> = {
+export const KnexPlannerRepository = createKnexRepository<
+    PlannerRepository<KnexDatabase>
+>({
     readAllMeals: async (db, { userId, filter }) => {
         const result: PlannerMealRow[] = await db(lamington.plannerMeal)
             .select(
@@ -434,4 +437,4 @@ export const KnexPlannerRepository: PlannerRepository<KnexDatabase> = {
             })),
         };
     },
-};
+});

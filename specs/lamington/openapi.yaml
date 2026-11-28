@@ -31,6 +31,8 @@ tags:
     description: User management operations
   - name: Profile
     description: User profile operations
+  - name: Logs
+    description: Administrative log inspection operations
 security:
   - bearerAuth: []
 paths:
@@ -2251,6 +2253,78 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         500:
           $ref: "#/components/responses/InternalServerError"
+  /logs/access:
+    get:
+      tags:
+        - Logs
+      summary: Get latest access logs
+      operationId: getLatestAccessLogs
+      description: Returns the latest access log entries.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of entries to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        200:
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccessLogEntry"
+        400:
+          $ref: "#/components/responses/BadRequest"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+        403:
+          $ref: "#/components/responses/Forbidden"
+        429:
+          $ref: "#/components/responses/TooManyRequests"
+        500:
+          $ref: "#/components/responses/InternalServerError"
+  /logs/error:
+    get:
+      tags:
+        - Logs
+      summary: Get latest error logs
+      operationId: getLatestErrorLogs
+      description: Returns the latest error log entries.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of entries to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        200:
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ErrorLogEntry"
+        400:
+          $ref: "#/components/responses/BadRequest"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+        403:
+          $ref: "#/components/responses/Forbidden"
+        429:
+          $ref: "#/components/responses/TooManyRequests"
+        500:
+          $ref: "#/components/responses/InternalServerError"
 components:
   securitySchemes:
     bearerAuth:
@@ -2383,6 +2457,113 @@ components:
         - path
         - code
         - message
+      unevaluatedProperties: false
+    AccessLogEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          maxLength: 35
+        requestId:
+          type: string
+          maxLength: 128
+          description: >
+            Request correlation ID, also returned in the X-Request-Id header.
+        method:
+          type: string
+          maxLength: 10
+        path:
+          type: string
+          maxLength: 500
+        status:
+          type: integer
+          minimum: 100
+          maximum: 599
+        durationMs:
+          type: number
+          minimum: 0
+      required:
+        - timestamp
+        - requestId
+        - method
+        - path
+        - status
+        - durationMs
+      unevaluatedProperties: false
+    ErrorLogEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          maxLength: 35
+        requestId:
+          type: string
+          maxLength: 128
+          description: >
+            Request correlation ID, also returned in the X-Request-Id header.
+            Job and startup errors may not have one.
+        message:
+          type: string
+          maxLength: 1000
+        errorType:
+          type: string
+          maxLength: 100
+          description: Safe error class or category for diagnostics.
+        method:
+          type: string
+          maxLength: 10
+        path:
+          type: string
+          maxLength: 500
+        status:
+          type: integer
+          minimum: 100
+          maximum: 599
+        code:
+          type: string
+          maxLength: 100
+        contentType:
+          type: string
+          maxLength: 255
+          description: Request content type, useful for malformed-body diagnosis.
+        contentLength:
+          type: integer
+          minimum: 0
+          description: Request content length, useful for malformed-body diagnosis.
+        fieldErrors:
+          type: array
+          maxItems: 20
+          description: Validation failures without rejected input values.
+          items:
+            $ref: "#/components/schemas/FieldError"
+        databaseErrors:
+          allOf:
+            - $ref: "#/components/schemas/ErrorLogDatabase"
+          description: Safe database failure metadata.
+      required:
+        - timestamp
+        - message
+      unevaluatedProperties: false
+    ErrorLogDatabase:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 20
+        constraint:
+          type: string
+          maxLength: 255
+        table:
+          type: string
+          maxLength: 255
+        column:
+          type: string
+          maxLength: 255
+        schema:
+          type: string
+          maxLength: 255
       unevaluatedProperties: false
     TagBase:
       type: object

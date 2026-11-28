@@ -1,5 +1,5 @@
-import { UniqueViolationError } from "../repositories/common/errors.ts";
 import type { components } from "../routes/spec/index.ts";
+import { UniqueViolationError } from "../utils/databaseErrors.ts";
 import { UnauthorizedError } from "../utils/errors.ts";
 import { comparePassword, hashPassword } from "../utils/password.ts";
 import {

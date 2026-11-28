@@ -2,7 +2,7 @@ import path from "node:path";
 import { S3Client } from "@aws-sdk/client-s3";
 import knex from "knex";
 import ms, { type StringValue } from "ms";
-import { createLogger, format, transports } from "winston";
+import { createLogger } from "winston";
 import { type AppConfig, setupApp } from "./app.ts";
 import development from "./database/knexfile.development.ts";
 import production from "./database/knexfile.production.ts";
@@ -24,6 +24,7 @@ import {
     createRateLimiterLoose,
     createRateLimiterRestrictive,
 } from "./middleware/rateLimiters.ts";
+import { createRequestIdMiddleware } from "./middleware/requestId.ts";
 import { createValidatorMiddleware } from "./middleware/validator.ts";
 import type { AppRepositories } from "./repositories/index.ts";
 import { KnexAttachmentRepository } from "./repositories/knex/knexAttachmentRepository.ts";
@@ -37,6 +38,7 @@ import { KnexRecipeRepository } from "./repositories/knex/knexRecipeRepository.t
 import { KnexTagRepository } from "./repositories/knex/knexTagRepository.ts";
 import { KnexUserRepository } from "./repositories/knex/knexUserRepository.ts";
 import { createLocalDiskFileRepository } from "./repositories/localDisk/localDiskFileRepository.ts";
+import { createLocalDiskLogRepository } from "./repositories/localDisk/localDiskLogRepository.ts";
 import { createObjectStorageFileRepository } from "./repositories/objectStorage/objectStorageFileRepository.ts";
 import { createAttachmentService } from "./services/attachmentService.ts";
 import { createAuthenticationService } from "./services/authenticationService.ts";
@@ -45,6 +47,7 @@ import { createCooklistService } from "./services/cooklistService.ts";
 import type { AppServices } from "./services/index.ts";
 import { createIngredientService } from "./services/ingredientService.ts";
 import { createListService } from "./services/listService.ts";
+import { createLogService } from "./services/logService.ts";
 import { createMealService } from "./services/mealService.ts";
 import { createPlannerService } from "./services/plannerService.ts";
 import { createRecipeService } from "./services/recipeService.ts";
@@ -56,70 +59,25 @@ import {
     createPublicAttachmentUri,
     defaultAttachmentUri,
 } from "./utils/attachmentUri.ts";
-import "winston-daily-rotate-file";
+import { createLocalDiskLogTransports } from "./utils/logging.ts";
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? "0", 10);
 
 const uploadDirectory = process.env.UPLOAD_DIRECTORY ?? "uploads";
 const assetDirectory = process.env.ASSET_DIRECTORY ?? "assets";
-const logDirectory = process.env.LOG_DIRECTORY ?? "logs";
+const logDirectory = process.env.LOG_DIRECTORY?.trim() || "logs";
+const logLevel = process.env.LOG_LEVEL?.trim() || "info";
 const attachmentPath = process.env.ATTACHMENT_PATH;
 const extractorUrl = process.env.EXTRACTOR_URL?.trim() || undefined;
 const extractorApiKey = process.env.EXTRACTOR_API_KEY?.trim() || undefined;
 
-const ErrorLogFileTransport = new transports.DailyRotateFile({
-    level: "error",
-    filename: "error-%DATE%.log",
-    zippedArchive: true,
-    maxSize: "10m",
-    maxFiles: "60d",
-    dirname: logDirectory,
-    format: format.combine(
-        format.timestamp({
-            format: "YYYY-MM-DD HH:mm:ss",
-        }),
-        format.errors({ stack: true }),
-        format.splat(),
-        format.json(),
-    ),
-});
-
-const AccessLogFileTransport = new transports.DailyRotateFile({
-    level: "http",
-    filename: "access-%DATE%.log",
-    zippedArchive: true,
-    maxSize: "10m",
-    maxFiles: "60d",
-    dirname: logDirectory,
-    format: format.combine(
-        format.timestamp({
-            format: "YYYY-MM-DD HH:mm:ss",
-        }),
-        format.printf(({ level, message, timestamp }) => {
-            return `${timestamp} ${level}: ${message}`;
-        }),
-    ),
-});
-
-const ConsoleLogTransport = new transports.Console({
-    level: process.env.LOG_LEVEL ?? "info",
-    format:
-        process.env.NODE_ENV === "production"
-            ? format.combine(
-                  format.errors({ stack: true }),
-                  format.splat(),
-                  format.simple(),
-              )
-            : format.combine(format.colorize(), format.simple()),
-});
-
-export const logger = createLogger({
-    transports: [
-        ErrorLogFileTransport,
-        AccessLogFileTransport,
-        ConsoleLogTransport,
-    ],
+const logger = createLogger({
+    transports: createLocalDiskLogTransports({
+        logDirectory,
+        logLevel,
+        isProduction: process.env.NODE_ENV === "production",
+    }),
 });
 
 if (!extractorUrl) {
@@ -215,6 +173,7 @@ const repositories: AppRepositories = {
     fileRepository,
     ingredientRepository: KnexIngredientRepository,
     listRepository: KnexListRepository,
+    logRepository: createLocalDiskLogRepository(logDirectory),
     mealRepository: KnexMealRepository,
     plannerRepository: KnexPlannerRepository,
     recipeRepository: KnexRecipeRepository,
@@ -281,6 +240,7 @@ const services: AppServices = {
     }),
     ingredientService: createIngredientService(db, repositories, jobs),
     listService: createListService(db, repositories),
+    logService: createLogService(db, repositories),
     mealService: createMealService(db, repositories, {
         populateAttachmentUri,
     }),
@@ -302,6 +262,7 @@ const middleware: AppMiddleware = {
     validator: createValidatorMiddleware({ accessSecret }),
     errorHandler: createErrorHandlerMiddleware({ logger }),
     logger: createLoggerMiddleware({ logger }),
+    requestId: createRequestIdMiddleware(),
 };
 
 const config: AppConfig = {

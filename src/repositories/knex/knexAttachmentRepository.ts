@@ -1,6 +1,7 @@
 import { EnsureArray } from "@reillymc/es-utils";
 import type { Knex } from "knex";
 import type { AttachmentRepository } from "../attachmentRepository.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import type { KnexDatabase } from "./knex.ts";
 import {
@@ -18,7 +19,9 @@ const withoutReferences = (qb: Knex.QueryBuilder) =>
             AttachmentTable.attachmentId,
         ]);
 
-export const KnexAttachmentRepository: AttachmentRepository<KnexDatabase> = {
+export const KnexAttachmentRepository = createKnexRepository<
+    AttachmentRepository<KnexDatabase>
+>({
     create: async (db, { userId, attachments }) => {
         const results = await db(lamington.attachment)
             .insert(
@@ -112,4 +115,4 @@ export const KnexAttachmentRepository: AttachmentRepository<KnexDatabase> = {
 
         return { attachments };
     },
-};
+});

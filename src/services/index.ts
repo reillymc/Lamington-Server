@@ -4,6 +4,7 @@ import type { BookService } from "./bookService.ts";
 import type { CooklistService } from "./cooklistService.ts";
 import type { IngredientService } from "./ingredientService.ts";
 import type { ListService } from "./listService.ts";
+import type { LogService } from "./logService.ts";
 import type { MealService } from "./mealService.ts";
 import type { PlannerService } from "./plannerService.ts";
 import type { RecipeService } from "./recipeService.ts";
@@ -17,6 +18,7 @@ export type AppServices = {
     cooklistService: CooklistService;
     ingredientService: IngredientService;
     listService: ListService;
+    logService: LogService;
     mealService: MealService;
     plannerService: PlannerService;
     recipeService: RecipeService;

@@ -14,6 +14,7 @@ import {
     createRateLimiterLoose,
     createRateLimiterRestrictive,
 } from "../../src/middleware/rateLimiters.ts";
+import { createRequestIdMiddleware } from "../../src/middleware/requestId.ts";
 import { createValidatorMiddleware } from "../../src/middleware/validator.ts";
 import type {
     AppRepositories,
@@ -29,6 +30,7 @@ import { KnexPlannerRepository } from "../../src/repositories/knex/knexPlannerRe
 import { KnexRecipeRepository } from "../../src/repositories/knex/knexRecipeRepository.ts";
 import { KnexTagRepository } from "../../src/repositories/knex/knexTagRepository.ts";
 import { KnexUserRepository } from "../../src/repositories/knex/knexUserRepository.ts";
+import type { LogRepository } from "../../src/repositories/logRepository.ts";
 import { createAttachmentService } from "../../src/services/attachmentService.ts";
 import { createAuthenticationService } from "../../src/services/authenticationService.ts";
 import { createBookService } from "../../src/services/bookService.ts";
@@ -36,6 +38,7 @@ import { createCooklistService } from "../../src/services/cooklistService.ts";
 import type { AppServices } from "../../src/services/index.ts";
 import { createIngredientService } from "../../src/services/ingredientService.ts";
 import { createListService } from "../../src/services/listService.ts";
+import { createLogService } from "../../src/services/logService.ts";
 import { createMealService } from "../../src/services/mealService.ts";
 import { createPlannerService } from "../../src/services/plannerService.ts";
 import { createRecipeService } from "../../src/services/recipeService.ts";
@@ -52,6 +55,11 @@ export const refreshSecret = v4();
 
 const populateAttachmentUri = createPopulateAttachmentUri(defaultAttachmentUri);
 
+const defaultLogRepository: LogRepository = {
+    readAccessLogs: async () => ({ entries: [] }),
+    readErrorLogs: async () => ({ entries: [] }),
+};
+
 const defaultAppRepositories: AppRepositories = {
     attachmentRepository: KnexAttachmentRepository,
     bookRepository: KnexBookRepository,
@@ -62,6 +70,7 @@ const defaultAppRepositories: AppRepositories = {
     },
     ingredientRepository: KnexIngredientRepository,
     listRepository: KnexListRepository,
+    logRepository: defaultLogRepository,
     mealRepository: KnexMealRepository,
     plannerRepository: KnexPlannerRepository,
     recipeRepository: KnexRecipeRepository,
@@ -77,6 +86,7 @@ const defaultAppMiddleware: AppMiddleware = {
     validator: createValidatorMiddleware({ accessSecret }),
     errorHandler: createErrorHandlerMiddleware({ logger: silentLogger }),
     logger: createLoggerMiddleware({ logger: silentLogger }),
+    requestId: createRequestIdMiddleware(),
     rateLimiterControlled: createRateLimiterControlled(),
     rateLimiterLoose: createRateLimiterLoose(),
     rateLimiterRestrictive: createRateLimiterRestrictive(),
@@ -176,6 +186,7 @@ export const createTestApp = ({
                 appJobs,
             ),
             listService: createListService(database, appRepositories),
+            logService: createLogService(database, appRepositories),
             mealService: createMealService(database, appRepositories, {
                 populateAttachmentUri,
             }),

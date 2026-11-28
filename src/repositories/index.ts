@@ -4,6 +4,7 @@ import type { CookListRepository } from "./cooklistRepository.ts";
 import type { FileRepository } from "./fileRepository.ts";
 import type { IngredientRepository } from "./ingredientRepository.ts";
 import type { ListRepository } from "./listRepository.ts";
+import type { LogRepository } from "./logRepository.ts";
 import type { MealRepository } from "./mealRepository.ts";
 import type { PlannerRepository } from "./plannerRepository.ts";
 import type { RecipeRepository } from "./recipeRepository.ts";
@@ -18,6 +19,7 @@ export type AppRepositories = {
     fileRepository: FileRepository;
     ingredientRepository: IngredientRepository;
     listRepository: ListRepository;
+    logRepository: LogRepository;
     mealRepository: MealRepository;
     plannerRepository: PlannerRepository;
     recipeRepository: RecipeRepository;

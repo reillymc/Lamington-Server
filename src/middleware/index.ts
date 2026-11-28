@@ -7,4 +7,5 @@ export type AppMiddleware = {
     validator: Middleware[];
     errorHandler: Middleware[];
     logger: Middleware[];
+    requestId: Middleware[];
 };

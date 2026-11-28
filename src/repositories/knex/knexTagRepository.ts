@@ -1,10 +1,13 @@
 import { EnsureArray } from "@reillymc/es-utils";
 import type { TagRepository } from "../tagRepository.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import type { KnexDatabase } from "./knex.ts";
 import { lamington, TagTable } from "./spec/index.ts";
 
-export const KnexTagRepository: TagRepository<KnexDatabase> = {
+export const KnexTagRepository = createKnexRepository<
+    TagRepository<KnexDatabase>
+>({
     readAll: async (db) => {
         const result = await db(lamington.tag).select(
             TagTable.tagId,
@@ -53,4 +56,4 @@ export const KnexTagRepository: TagRepository<KnexDatabase> = {
             })),
         };
     },
-};
+});

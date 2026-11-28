@@ -3,6 +3,7 @@ import type {
     CookListRepository,
 } from "../cooklistRepository.ts";
 import type { Meal } from "../mealRepository.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { buildUpdateRecord } from "./common/dataFormatting/buildUpdateRecord.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import { withContentAuthor } from "./common/queryBuilders/withContentAuthor.ts";
@@ -88,7 +89,9 @@ const readByIds = async (db: KnexDatabase, mealIds: string[]) => {
     return { meals: result.map(formatCookListMeal) };
 };
 
-export const KnexCookListRepository: CookListRepository<KnexDatabase> = {
+export const KnexCookListRepository = createKnexRepository<
+    CookListRepository<KnexDatabase>
+>({
     readAllMeals: async (db, { userId, filter }) => {
         const result: CookListMealRow[] = await db(lamington.plannerMeal)
             .select(
@@ -232,4 +235,4 @@ export const KnexCookListRepository: CookListRepository<KnexDatabase> = {
             })),
         };
     },
-};
+});

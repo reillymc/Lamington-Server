@@ -1,4 +1,5 @@
 import type { Meal, MealRepository } from "../mealRepository.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { formatHeroAttachment } from "./common/dataFormatting/formatHeroAttachment.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import { withContentAuthor } from "./common/queryBuilders/withContentAuthor.ts";
@@ -30,7 +31,9 @@ type MealRow = Pick<
 
 type MealCourse = "breakfast" | "lunch" | "dinner";
 
-export const KnexMealRepository: MealRepository<KnexDatabase> = {
+export const KnexMealRepository = createKnexRepository<
+    MealRepository<KnexDatabase>
+>({
     read: async (db, { userId, meals }) => {
         const mealIds = meals.map(({ mealId }) => mealId);
 
@@ -89,4 +92,4 @@ export const KnexMealRepository: MealRepository<KnexDatabase> = {
             })),
         };
     },
-};
+});

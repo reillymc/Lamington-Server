@@ -6,6 +6,7 @@ import type {
     ListRepository,
     ListUserStatus,
 } from "../listRepository.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { buildUpdateRecord } from "./common/dataFormatting/buildUpdateRecord.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import { withContentAuthor } from "./common/queryBuilders/withContentAuthor.ts";
@@ -145,7 +146,9 @@ const read: ListRepository<KnexDatabase>["read"] = async (
     };
 };
 
-export const KnexListRepository: ListRepository<KnexDatabase> = {
+export const KnexListRepository = createKnexRepository<
+    ListRepository<KnexDatabase>
+>({
     read,
     readItems: async (db, { userId, listId, items }) => {
         const result = await readItemsByIds(
@@ -453,4 +456,4 @@ export const KnexListRepository: ListRepository<KnexDatabase> = {
             })),
         };
     },
-};
+});

@@ -1,12 +1,13 @@
 import { EnsureArray, Undefined } from "@reillymc/es-utils";
 import { SYSTEM_USER_ID } from "../../utils/systemUser.ts";
-import { UniqueViolationError } from "../common/errors.ts";
 import type { UserRepository } from "../userRepository.ts";
-import { isUniqueViolation } from "./common/postgresErrors.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import type { KnexDatabase } from "./knex.ts";
 import { lamington, UserTable } from "./spec/index.ts";
 
-export const KnexUserRepository: UserRepository<KnexDatabase> = {
+export const KnexUserRepository = createKnexRepository<
+    UserRepository<KnexDatabase>
+>({
     read: async (db, { users }) => {
         const userIds = users.map((u) => u.userId);
         const result = await db(lamington.user)
@@ -125,18 +126,11 @@ export const KnexUserRepository: UserRepository<KnexDatabase> = {
             return { users: [] };
         }
 
-        try {
-            const createdUsers = await db(lamington.user)
-                .insert(usersToCreate)
-                .returning("*");
+        const createdUsers = await db(lamington.user)
+            .insert(usersToCreate)
+            .returning("*");
 
-            return { users: createdUsers };
-        } catch (error) {
-            if (isUniqueViolation(error)) {
-                throw new UniqueViolationError(error);
-            }
-            throw error;
-        }
+        return { users: createdUsers };
     },
     updateStatus: async (db, { users }) => {
         if (!users.length) return { users: [] };
@@ -196,4 +190,4 @@ export const KnexUserRepository: UserRepository<KnexDatabase> = {
             hasPermissions: result ? statuses.includes(result.status) : false,
         };
     },
-};
+});

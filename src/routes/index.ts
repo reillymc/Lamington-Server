@@ -11,6 +11,7 @@ import { createDocsRouter, type DocsRouterConfig } from "./docs.ts";
 import { createHealthRouter } from "./health.ts";
 import { createIngredientRouter } from "./ingredients.ts";
 import { createListRouter } from "./lists.ts";
+import { createLogRouter } from "./logs.ts";
 import { createMealRouter } from "./meals.ts";
 import { createPlannerRouter } from "./planners.ts";
 import { createProfileRouter } from "./profile.ts";
@@ -30,6 +31,7 @@ export const createAppRouter: CreateRouter<
     | "cooklistService"
     | "ingredientService"
     | "listService"
+    | "logService"
     | "mealService"
     | "plannerService"
     | "recipeService"
@@ -40,12 +42,14 @@ export const createAppRouter: CreateRouter<
     | "rateLimiterRestrictive"
     | "validator"
     | "logger"
-    | "errorHandler",
+    | "errorHandler"
+    | "requestId",
     AppRouterConfig
 > = (services, middleware, config) =>
     express
         .Router()
         .use("/health", createHealthRouter())
+        .use(middleware.requestId)
         .use(middleware.logger)
         .use(
             "/v1",
@@ -60,6 +64,7 @@ export const createAppRouter: CreateRouter<
                 .use(createCooklistRouter(services))
                 .use(createIngredientRouter(services))
                 .use(createListRouter(services))
+                .use(createLogRouter(services, middleware))
                 .use(createMealRouter(services))
                 .use(createPlannerRouter(services))
                 .use(createProfileRouter(services))
