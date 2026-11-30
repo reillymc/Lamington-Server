@@ -3,6 +3,7 @@ import type {
     CookListRepository,
 } from "../cooklistRepository.ts";
 import type { Meal } from "../mealRepository.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { buildUpdateRecord } from "./common/dataFormatting/buildUpdateRecord.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import { withContentAuthor } from "./common/queryBuilders/withContentAuthor.ts";
@@ -18,7 +19,12 @@ import type {
     HeroAttachmentColumns,
 } from "./common/rowTypes.ts";
 import type { KnexDatabase } from "./knex.ts";
-import { ContentTable, lamington, PlannerMealTable } from "./spec/index.ts";
+import {
+    ContentTable,
+    lamington,
+    PlannerMealTable,
+    RecipeTable,
+} from "./spec/index.ts";
 
 type CookListMealRow = Pick<
     Meal,
@@ -83,8 +89,10 @@ const readByIds = async (db: KnexDatabase, mealIds: string[]) => {
     return { meals: result.map(formatCookListMeal) };
 };
 
-export const KnexCookListRepository: CookListRepository<KnexDatabase> = {
-    readAllMeals: async (db, { userId }) => {
+export const KnexCookListRepository = createKnexRepository<
+    CookListRepository<KnexDatabase>
+>({
+    readAllMeals: async (db, { userId, filter }) => {
         const result: CookListMealRow[] = await db(lamington.plannerMeal)
             .select(
                 PlannerMealTable.mealId,
@@ -108,6 +116,27 @@ export const KnexCookListRepository: CookListRepository<KnexDatabase> = {
                     statuses: "O",
                 }),
             )
+            .modify((qb) => {
+                if (filter?.courses?.length) {
+                    qb.whereIn(PlannerMealTable.meal, filter.courses);
+                }
+            })
+            .modify((qb) => {
+                if (!filter?.search) return;
+
+                const pattern = `%${filter.search}%`;
+
+                qb.leftJoin(
+                    lamington.recipe,
+                    PlannerMealTable.recipeId,
+                    RecipeTable.recipeId,
+                ).where((builder) =>
+                    builder
+                        .where(PlannerMealTable.description, "ILIKE", pattern)
+                        .orWhere(PlannerMealTable.source, "ILIKE", pattern)
+                        .orWhere(RecipeTable.name, "ILIKE", pattern),
+                );
+            })
             .modify(withHeroAttachment(PlannerMealTable.mealId))
             .modify(withContentAuthor);
 
@@ -206,4 +235,4 @@ export const KnexCookListRepository: CookListRepository<KnexDatabase> = {
             })),
         };
     },
-};
+});

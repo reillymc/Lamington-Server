@@ -1,12 +1,52 @@
 import type { ErrorRequestHandler } from "express";
 import type { Logger } from "winston";
+import { DatabaseError } from "../utils/databaseErrors.ts";
 import { AppError } from "../utils/errors.ts";
 import { ValidationError } from "../utils/fieldErrors.ts";
 import type { FieldError } from "../utils/fieldErrorTypes.ts";
+import {
+    redactSensitiveText,
+    sanitizeLogMessage,
+    truncateLogPath,
+} from "../utils/logSanitization.ts";
 import type { CreateMiddleware, Middleware } from "./middleware.ts";
 
 type CreateErrorHandlerMiddlewareConfig = {
     logger: Logger;
+};
+
+const sanitizeFieldErrors = (
+    fieldErrors: FieldError[] | undefined,
+): FieldError[] | undefined => {
+    if (!fieldErrors?.length) {
+        return undefined;
+    }
+
+    return fieldErrors.slice(0, 20).map((fieldError) => ({
+        path: fieldError.path.map((segment) =>
+            sanitizeLogMessage(segment, 100),
+        ),
+        ...(fieldError.location ? { location: fieldError.location } : {}),
+        code: sanitizeLogMessage(fieldError.code, 100),
+        message: sanitizeLogMessage(fieldError.message, 500),
+    }));
+};
+
+const buildStackTrace = (error: unknown) => {
+    if (!(error instanceof Error)) {
+        return undefined;
+    }
+
+    const message = error.message
+        ? redactSensitiveText(error.message, 1000)
+        : undefined;
+    const stack = error.stack ? redactSensitiveText(error.stack) : undefined;
+
+    if (!message && !stack) {
+        return undefined;
+    }
+
+    return { message, stack };
 };
 
 export const createErrorHandlerMiddleware: CreateMiddleware<
@@ -61,22 +101,42 @@ export const createErrorHandlerMiddleware: CreateMiddleware<
             message = "Some fields are not valid";
         }
 
+        const contentTypeHeader = request.get("content-type");
+        const contentType = contentTypeHeader
+            ? sanitizeLogMessage(contentTypeHeader, 255)
+            : undefined;
+        const contentLengthHeader = request.get("content-length");
+        const contentLength =
+            contentLengthHeader && /^\d+$/.test(contentLengthHeader)
+                ? Number(contentLengthHeader)
+                : undefined;
+        const safeFieldErrors = sanitizeFieldErrors(fieldErrors);
+        const databaseErrors =
+            error instanceof DatabaseError
+                ? error.database
+                : innerError instanceof DatabaseError
+                  ? innerError.database
+                  : undefined;
+        const errorType =
+            error instanceof Error
+                ? sanitizeLogMessage(error.name, 100)
+                : undefined;
+        const stackTrace = buildStackTrace(innerError ?? error);
+
         logger.log({
             level: "error",
-            message: message || "Unknown Error",
-            request: {
-                params: request.params,
-                query: request.query,
-                body: request.originalUrl.includes("/auth")
-                    ? "REDACTED"
-                    : request.body, // TODO more robust solution
-                route: request.originalUrl,
-                method: request.method,
-            },
-            stackTrace: {
-                message: (innerError as Error)?.message,
-                stack: (innerError as Error)?.stack,
-            },
+            message: sanitizeLogMessage(message || "Unknown Error"),
+            requestId: request.requestId,
+            method: request.method,
+            path: truncateLogPath(request.path),
+            status,
+            code,
+            errorType,
+            contentType,
+            contentLength,
+            fieldErrors: safeFieldErrors,
+            databaseErrors,
+            stackTrace,
         });
 
         return response.status(status).json({

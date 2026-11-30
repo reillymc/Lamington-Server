@@ -31,6 +31,7 @@ export const setupApp = ({ services, middleware, config }: AppParams) =>
                 origin: config.allowedOrigin,
                 methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
                 allowedHeaders: ["Content-Type", "Authorization"],
+                exposedHeaders: ["X-Request-Id"],
             }),
         )
         .use(

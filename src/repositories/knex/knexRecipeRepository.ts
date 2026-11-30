@@ -12,6 +12,7 @@ import type {
     RecipeSection,
 } from "../recipeRepository.ts";
 import type { Content } from "../temp.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { buildUpdateRecord } from "./common/dataFormatting/buildUpdateRecord.ts";
 import { formatHeroAttachment } from "./common/dataFormatting/formatHeroAttachment.ts";
 import { serializeJsonField } from "./common/dataFormatting/serializeJsonField.ts";
@@ -517,7 +518,9 @@ const read: RecipeRepository<KnexDatabase>["read"] = async (
     };
 };
 
-export const KnexRecipeRepository: RecipeRepository<KnexDatabase> = {
+export const KnexRecipeRepository = createKnexRepository<
+    RecipeRepository<KnexDatabase>
+>({
     create: async (db, { userId, recipes }) => {
         const newContent = await createContentRows(db, userId, recipes.length);
 
@@ -890,4 +893,4 @@ export const KnexRecipeRepository: RecipeRepository<KnexDatabase> = {
             ratings: savedRatings,
         };
     },
-};
+});

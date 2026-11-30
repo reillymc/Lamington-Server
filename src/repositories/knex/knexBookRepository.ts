@@ -7,6 +7,7 @@ import type {
     BookUserStatus,
 } from "../bookRepository.ts";
 import type { Icon } from "../common/icon.ts";
+import { createKnexRepository } from "./common/createKnexRepository.ts";
 import { buildUpdateRecord } from "./common/dataFormatting/buildUpdateRecord.ts";
 import { toUndefined } from "./common/dataFormatting/toUndefined.ts";
 import { withContentAuthor } from "./common/queryBuilders/withContentAuthor.ts";
@@ -81,7 +82,9 @@ const read: BookRepository<KnexDatabase>["read"] = async (
     };
 };
 
-export const KnexBookRepository: BookRepository<KnexDatabase> = {
+export const KnexBookRepository = createKnexRepository<
+    BookRepository<KnexDatabase>
+>({
     create: async (db, { userId, books }) => {
         const newContent = await createContentRows(db, userId, books.length);
 
@@ -271,4 +274,4 @@ export const KnexBookRepository: BookRepository<KnexDatabase> = {
             })),
         };
     },
-};
+});

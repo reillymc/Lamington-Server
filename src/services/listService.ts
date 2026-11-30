@@ -1,5 +1,5 @@
-import { ForeignKeyViolationError } from "../repositories/common/errors.ts";
 import type { components } from "../routes/spec/index.ts";
+import { ForeignKeyViolationError } from "../utils/databaseErrors.ts";
 import {
     referenceFieldErrors,
     unknownReferenceFieldError,

@@ -1,10 +1,8 @@
 import { dedupeLast } from "../../../../utils/dedupeLast.ts";
-import { ForeignKeyViolationError } from "../../../common/errors.ts";
 import type { ContentMember } from "../../../temp.ts";
 import type { KnexDatabase } from "../../knex.ts";
 import { ContentMemberTable, lamington, UserTable } from "../../spec/index.ts";
 import { toUndefined } from "../dataFormatting/toUndefined.ts";
-import { isForeignKeyViolation } from "../postgresErrors.ts";
 
 export type ContentMemberStatus = "O" | "A" | "M" | "P" | "B";
 
@@ -66,22 +64,15 @@ export const ContentMemberActions = {
 
         if (!dedupedItems.length) return;
 
-        try {
-            await db<ContentMember>(lamington.contentMember)
-                .insert(dedupedItems)
-                .onConflict(["contentId", "userId"])
-                .merge(["status"]);
+        await db<ContentMember>(lamington.contentMember)
+            .insert(dedupedItems)
+            .onConflict(["contentId", "userId"])
+            .merge(["status"]);
 
-            return ContentMemberActions.readByContentId(
-                db,
-                dedupedItems.map(({ contentId }) => contentId),
-            );
-        } catch (error) {
-            if (isForeignKeyViolation(error)) {
-                throw new ForeignKeyViolationError(error);
-            }
-            throw error;
-        }
+        return ContentMemberActions.readByContentId(
+            db,
+            dedupedItems.map(({ contentId }) => contentId),
+        );
     },
 
     delete: async (
