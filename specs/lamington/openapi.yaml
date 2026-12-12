@@ -915,6 +915,29 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         500:
           $ref: "#/components/responses/InternalServerError"
+  /auth/password:
+    put:
+      tags:
+        - Auth
+      summary: Change current user password
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChange"
+      responses:
+        204:
+          description: No Content
+        400:
+          $ref: "#/components/responses/BadRequest"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+        429:
+          $ref: "#/components/responses/TooManyRequests"
+        500:
+          $ref: "#/components/responses/InternalServerError"
   /cooklist/meals:
     get:
       tags:
@@ -3619,6 +3642,21 @@ components:
       type: string
       minLength: 12
       maxLength: 128
+    NewPassword:
+      type: string
+      minLength: 12
+      maxLength: 72
+    PasswordChange:
+      type: object
+      properties:
+        currentPassword:
+          $ref: "#/components/schemas/Password"
+        newPassword:
+          $ref: "#/components/schemas/NewPassword"
+      required:
+        - currentPassword
+        - newPassword
+      unevaluatedProperties: false
     AuthRegister:
       type: object
       properties:

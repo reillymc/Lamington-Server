@@ -181,6 +181,7 @@ export const UserTable = table(lamington.user, [
     "firstName",
     "lastName",
     "password",
+    "tokenVersion",
     "createdAt",
     "updatedAt",
     "deletedAt",

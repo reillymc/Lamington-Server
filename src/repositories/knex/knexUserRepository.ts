@@ -80,6 +80,7 @@ export const KnexUserRepository = createKnexRepository<
                 UserTable.status,
                 UserTable.createdAt,
                 UserTable.password,
+                UserTable.tokenVersion,
             )
             .where((builder) => {
                 if (emails.length > 0)
@@ -97,6 +98,7 @@ export const KnexUserRepository = createKnexRepository<
                 status: u.status,
                 createdAt: u.createdAt,
                 password: u.password,
+                tokenVersion: u.tokenVersion,
             })),
         };
     },
@@ -131,6 +133,25 @@ export const KnexUserRepository = createKnexRepository<
             .returning("*");
 
         return { users: createdUsers };
+    },
+    updatePassword: async (db, { users }) => {
+        if (!users.length) return { users: [] };
+
+        const updatedUsers: Array<{ userId: string }> = [];
+
+        for (const { userId, password, currentPassword } of users) {
+            const count = await db(lamington.user)
+                .where(UserTable.userId, userId)
+                .where(UserTable.password, currentPassword)
+                .update({
+                    password,
+                    tokenVersion: db.raw('"tokenVersion" + 1'),
+                });
+
+            if (count > 0) updatedUsers.push({ userId });
+        }
+
+        return { users: updatedUsers };
     },
     updateStatus: async (db, { users }) => {
         if (!users.length) return { users: [] };

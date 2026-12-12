@@ -8,6 +8,7 @@ export type User = {
     firstName: string;
     lastName: string;
     password: string;
+    tokenVersion: number;
     createdAt: string;
     updatedAt: string;
     deletedAt: string | null;
@@ -28,6 +29,7 @@ type UserCredentials = {
     email: User["email"];
     password: User["password"];
     status: UserStatus;
+    tokenVersion: User["tokenVersion"];
 };
 
 type ReadUsersRequest = {
@@ -89,6 +91,22 @@ type CreateUsersResponse = {
         lastName: User["lastName"];
         password: User["password"];
         status: UserStatus;
+    }>;
+};
+
+type UpdatePasswordPayload = {
+    userId: User["userId"];
+    password: User["password"];
+    currentPassword: User["password"];
+};
+
+type UpdateUserPasswordRequest = {
+    users: ReadonlyArray<UpdatePasswordPayload>;
+};
+
+type UpdateUserPasswordResponse = {
+    users: ReadonlyArray<{
+        userId: User["userId"];
     }>;
 };
 
@@ -164,6 +182,11 @@ export interface UserRepository<TDatabase extends Database = Database> {
         TDatabase,
         ReadPurgeableUsersRequest,
         ReadPurgeableUsersResponse
+    >;
+    updatePassword: RepositoryService<
+        TDatabase,
+        UpdateUserPasswordRequest,
+        UpdateUserPasswordResponse
     >;
     updateStatus: RepositoryService<
         TDatabase,

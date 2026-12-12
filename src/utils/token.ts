@@ -9,11 +9,13 @@ interface AuthData {
     userId: string;
     status: UserStatus;
     tokenUse: "access";
+    tokenVersion?: number;
 }
 
 interface RefreshData {
     userId: string;
     tokenUse: "refresh";
+    tokenVersion?: number;
 }
 
 const isAccessToken = (
@@ -50,19 +52,22 @@ const isRefreshToken = (
 const toTokenPayload = (
     user: components["schemas"]["AuthResponse"]["user"],
     tokenUse: "access" | "refresh",
+    tokenVersion: number,
 ) => ({
     userId: user.userId,
     email: user.email,
     status: user.status,
     tokenUse,
+    tokenVersion,
 });
 
 export const createAccessToken = (
     jwtAccessSecret: string,
     expiresIn: number,
     user: components["schemas"]["AuthResponse"]["user"],
+    tokenVersion = 0,
 ) =>
-    jwt.sign(toTokenPayload(user, "access"), jwtAccessSecret, {
+    jwt.sign(toTokenPayload(user, "access", tokenVersion), jwtAccessSecret, {
         noTimestamp: true,
         expiresIn,
     });
@@ -71,8 +76,9 @@ export const createRefreshToken = (
     jwtRefreshSecret: string,
     expiresIn: number,
     user: components["schemas"]["AuthResponse"]["user"],
+    tokenVersion = 0,
 ) =>
-    jwt.sign(toTokenPayload(user, "refresh"), jwtRefreshSecret, {
+    jwt.sign(toTokenPayload(user, "refresh", tokenVersion), jwtRefreshSecret, {
         noTimestamp: true,
         expiresIn,
     });
