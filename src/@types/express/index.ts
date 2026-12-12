@@ -8,6 +8,7 @@ declare module "express" {
         session: {
             userId: string;
             status: UserStatus;
+            tokenVersion?: number;
         };
     }
 }
@@ -18,6 +19,7 @@ declare module "express-serve-static-core" {
         session: {
             userId: string;
             status: UserStatus;
+            tokenVersion?: number;
         };
     }
 }

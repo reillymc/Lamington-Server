@@ -41,4 +41,22 @@ export const createAuthRouter: CreateRouter<
                 );
                 return res.status(200).json(response);
             },
+        )
+        .put<
+            routes,
+            paths["/auth/password"]["put"]["parameters"]["path"],
+            paths["/auth/password"]["put"]["responses"]["204"]["content"],
+            paths["/auth/password"]["put"]["requestBody"]["content"]["application/json"],
+            paths["/auth/password"]["put"]["parameters"]["query"]
+        >(
+            "/auth/password",
+            ...rateLimiterRestrictive,
+            async ({ body, session }, res) => {
+                await authenticationService.changePassword(
+                    session.userId,
+                    body,
+                    session.tokenVersion,
+                );
+                return res.status(204).send();
+            },
         );
